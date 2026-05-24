@@ -1,0 +1,145 @@
+/* ============================================================
+   OLD MAPS – Design Tokens (Vault)
+   Druhé vojenské mapování zemí Koruny české, 1836–1852
+   ============================================================ */
+
+:root {
+
+  /* --- Barvy --- */
+  --black:        #090805;
+  --deep:         #0d0b08;
+  --surface:      #131009;
+  --surface2:     #1a160f;
+
+  --gold:         #c9a84c;
+  --gold-dim:     rgba(201, 168, 76, 0.5);
+  --gold-faint:   rgba(201, 168, 76, 0.15);
+
+  --cream:        #f0ead8;
+  --cream-dim:    rgba(240, 234, 216, 0.45);
+  --cream-faint:  rgba(240, 234, 216, 0.18);
+
+  --border:       rgba(201, 168, 76, 0.15);
+
+  /* --- Typografie --- */
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-ui:      'DM Sans', system-ui, sans-serif;
+  --font-mono:    'DM Mono', 'Courier New', monospace;
+
+  /* --- Velikosti písma --- */
+  --text-xs:   0.6875rem;   /* 11px */
+  --text-sm:   0.8125rem;   /* 13px */
+  --text-base: 1rem;        /* 16px */
+  --text-md:   1.125rem;    /* 18px */
+  --text-lg:   1.375rem;    /* 22px */
+  --text-xl:   1.75rem;     /* 28px */
+  --text-2xl:  2.25rem;     /* 36px */
+  --text-3xl:  3rem;        /* 48px */
+  --text-4xl:  4rem;        /* 64px */
+
+  /* --- Mezery --- */
+  --space-1:  0.25rem;   /*  4px */
+  --space-2:  0.5rem;    /*  8px */
+  --space-3:  0.75rem;   /* 12px */
+  --space-4:  1rem;      /* 16px */
+  --space-5:  1.25rem;   /* 20px */
+  --space-6:  1.5rem;    /* 24px */
+  --space-8:  2rem;      /* 32px */
+  --space-10: 2.5rem;    /* 40px */
+  --space-12: 3rem;      /* 48px */
+  --space-16: 4rem;      /* 64px */
+  --space-20: 5rem;      /* 80px */
+  --space-24: 6rem;      /* 96px */
+
+  /* --- Layout --- */
+  --max-width:      1280px;
+  --content-width:  960px;
+  --nav-height:     64px;
+
+  /* --- Poloměry --- */
+  --radius-sm:  2px;
+  --radius-md:  4px;
+  --radius-lg:  8px;
+
+  /* --- Přechody --- */
+  --transition-fast:   150ms ease;
+  --transition-base:   250ms ease;
+  --transition-slow:   400ms ease;
+
+  /* --- Stíny --- */
+  --shadow-sm:  0 1px 4px rgba(0, 0, 0, 0.4);
+  --shadow-md:  0 4px 16px rgba(0, 0, 0, 0.5);
+  --shadow-lg:  0 8px 32px rgba(0, 0, 0, 0.6);
+  --shadow-gold: 0 0 24px rgba(201, 168, 76, 0.12);
+
+  /* --- Animace --- */
+  --anim-fade-up: fadeUp 0.7s ease forwards;
+  --anim-fade-in: fadeIn 0.5s ease forwards;
+
+  /* --- Z-indexy --- */
+  --z-base:    0;
+  --z-above:   10;
+  --z-nav:     100;
+  --z-overlay: 200;
+  --z-modal:   300;
+  --z-toast:   400;
+}
+
+/* ============================================================
+   LIGHT MODE — přepis barevných tokenů
+   Aktivováno třídou html.light
+   ============================================================ */
+
+html.light {
+
+  /* Pozadí: teplá krémová → tmavý inkoust */
+  --black:       #f5f0e8;
+  --deep:        #ede8d8;
+  --surface:     #e8e2d0;
+  --surface2:    #ddd6c0;
+
+  /* Zlatá zůstává, pouze jemné úpravy průhlednosti */
+  --gold-faint:  rgba(201, 168, 76, 0.12);
+
+  /* Text: tmavý inkoust */
+  --cream:       #2b1d0e;
+  --cream-dim:   rgba(43, 29, 14, 0.65);
+  --cream-faint: rgba(43, 29, 14, 0.40);
+
+  /* Okraje */
+  --border:      rgba(201, 168, 76, 0.30);
+  --border-dim:  rgba(43, 29, 14, 0.10);
+
+  /* Stíny (světlejší, bez černé hloubky) */
+  --shadow-sm:   0 1px 4px rgba(43, 29, 14, 0.12);
+  --shadow-md:   0 4px 16px rgba(43, 29, 14, 0.14);
+  --shadow-lg:   0 8px 32px rgba(43, 29, 14, 0.16);
+}
+
+/* ── THEME TRANSITION ── */
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition:
+    background-color 0.3s ease,
+    color            0.3s ease,
+    border-color     0.3s ease,
+    box-shadow       0.3s ease !important;
+}
+
+/* --- Keyframes --- */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}

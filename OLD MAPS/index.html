@@ -1,0 +1,1991 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>OLD MAPS — Druhé vojenské mapování</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='none' stroke='%23c9a84c' stroke-width='1'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23c9a84c'/%3E%3C/svg%3E"/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<script src="js/ui.js"></script>
+<script>UI.restoreThemeEarly();</script>
+<style>
+/* ── RESET ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+ 
+/* ── TOKENS ── */
+:root {
+  --black:      #090805;
+  --deep:       #0d0b08;
+  --surface:    #131009;
+  --surface2:   #1a160f;
+  --border:     rgba(201,168,76,0.15);
+  --border-dim: rgba(255,255,255,0.06);
+  --gold:       #c9a84c;
+  --gold-dim:   rgba(201,168,76,0.5);
+  --gold-glow:  rgba(201,168,76,0.08);
+  --cream:      #f0ead8;
+  --cream-dim:  rgba(240,234,216,0.45);
+  --cream-faint:rgba(240,234,216,0.18);
+  --rust:       #a0471e;
+  --font-display:'Cormorant Garamond', Georgia, serif;
+  --font-ui:    'DM Sans', system-ui, sans-serif;
+  --font-mono:  'DM Mono', monospace;
+}
+
+/* ── LIGHT MODE TOKENS ── */
+html.light {
+  --black:       #f5f0e8;
+  --deep:        #ede8d8;
+  --surface:     #e8e2d0;
+  --surface2:    #ddd6c0;
+  --border:      rgba(201,168,76,0.3);
+  --border-dim:  rgba(43,29,14,0.1);
+  --gold-glow:   rgba(201,168,76,0.05);
+  --cream:       #2b1d0e;
+  --cream-dim:   rgba(43,29,14,0.65);
+  --cream-faint: rgba(43,29,14,0.4);
+}
+html.light body::after { opacity: 0.18; mix-blend-mode: multiply; }
+html.light nav          { background: rgba(245,240,232,0.92); }
+
+/* ── THEME TRANSITION ── */
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition:
+    background-color 0.3s ease,
+    color            0.3s ease,
+    border-color     0.3s ease,
+    box-shadow       0.3s ease !important;
+}
+ 
+body {
+  background: var(--black);
+  color: var(--cream);
+  font-family: var(--font-ui);
+  font-weight: 300;
+  overflow-x: hidden;
+  cursor: default;
+}
+ 
+/* ── GRAIN OVERLAY ── */
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9000;
+  opacity: 0.5;
+  mix-blend-mode: overlay;
+}
+ 
+/* ══════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════ */
+nav {
+  position: fixed; top: 0; left: 0; right: 0;
+  z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 48px;
+  height: 68px;
+  border-bottom: 1px solid var(--border-dim);
+  background: rgba(9,8,5,0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: border-color 0.3s;
+}
+nav.scrolled { border-color: var(--border); }
+ 
+/* LOGO */
+.logo {
+  display: flex; align-items: center; gap: 12px;
+  text-decoration: none;
+}
+.logo-mark {
+  width: 32px; height: 32px;
+  position: relative; flex-shrink: 0;
+}
+.logo-mark svg { width: 100%; height: 100%; }
+.logo-text {
+  display: flex; flex-direction: column; gap: 1px;
+}
+.logo-primary {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: var(--cream);
+  line-height: 1;
+  text-transform: uppercase;
+}
+.logo-secondary {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.2em;
+  color: var(--gold-dim);
+  text-transform: uppercase;
+  line-height: 1;
+}
+ 
+.nav-links {
+  display: flex; gap: 40px; list-style: none;
+}
+.nav-links a {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cream-faint);
+  text-decoration: none;
+  transition: color 0.2s;
+  font-weight: 400;
+}
+.nav-links a:hover { color: var(--gold); }
+ 
+.nav-cta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--gold);
+  border: 1px solid var(--border);
+  padding: 8px 18px;
+  text-decoration: none;
+  transition: background 0.2s, color 0.2s;
+}
+.nav-cta:hover { background: var(--gold); color: var(--black); }
+
+/* Mobile menu */
+.nav-menu-btn {
+  display: none;
+  width: 36px; height: 36px;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--gold);
+  cursor: pointer;
+  align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.nav-menu-btn svg { width: 16px; height: 16px; pointer-events: none; }
+
+/* Nav right group */
+.nav-right {
+  display: flex; align-items: center; gap: 12px;
+}
+
+/* Lang switcher */
+.lang-toggle {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.lang-btn {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  background: none;
+  border: none;
+  color: var(--cream-faint);
+  cursor: pointer;
+  padding: 8px 11px;
+  transition: color 0.2s, background 0.2s;
+  line-height: 1;
+}
+.lang-btn:hover  { color: var(--gold); }
+.lang-btn.active { color: var(--gold); background: rgba(201,168,76,0.07); }
+.lang-sep {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--border);
+  pointer-events: none;
+  line-height: 1;
+}
+
+/* Theme toggle */
+.theme-toggle {
+  width: 36px; height: 36px;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--gold);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: border-color 0.2s, background 0.2s;
+  flex-shrink: 0;
+  padding: 0;
+}
+.theme-toggle:hover {
+  border-color: var(--gold-dim);
+  background: rgba(201,168,76,0.07);
+}
+.theme-toggle svg { width: 15px; height: 15px; pointer-events: none; }
+.icon-sun  { display: none; }
+html.light .icon-moon { display: none; }
+html.light .icon-sun  { display: block; }
+ 
+/* ══════════════════════════════════════
+   HERO
+══════════════════════════════════════ */
+.hero {
+  min-height: 100vh;
+  padding-top: 68px;
+  display: flex; flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+ 
+/* ambient glow */
+.hero-glow {
+  position: absolute;
+  width: 900px; height: 900px;
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    rgba(201,168,76,0.055) 0%,
+    rgba(160,71,30,0.02) 40%,
+    transparent 70%);
+  top: 50%; left: 50%;
+  transform: translate(-50%, -55%);
+  pointer-events: none;
+}
+ 
+.hero-inner {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 0;
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 80px 48px;
+}
+ 
+/* LEFT */
+.hero-left {
+  padding-right: 64px;
+}
+ 
+.hero-kicker {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 36px;
+}
+.kicker-line {
+  width: 32px; height: 1px;
+  background: var(--gold);
+  opacity: 0.6;
+}
+.kicker-text {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--gold);
+  opacity: 0.8;
+}
+ 
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(56px, 6.5vw, 96px);
+  font-weight: 300;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  margin-bottom: 28px;
+}
+.hero-title .line-1 {
+  display: block;
+  color: var(--cream);
+}
+.hero-title .line-2 {
+  display: block;
+  font-style: italic;
+  color: var(--gold);
+  font-weight: 300;
+}
+.hero-title .line-3 {
+  display: block;
+  color: var(--cream-dim);
+  font-size: 0.62em;
+  font-style: normal;
+  font-weight: 300;
+  letter-spacing: 0.01em;
+  margin-top: 8px;
+}
+ 
+.hero-desc {
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--cream-faint);
+  max-width: 400px;
+  margin-bottom: 48px;
+  font-weight: 300;
+}
+ 
+.hero-actions {
+  display: flex; align-items: center; gap: 20px;
+}
+.btn-primary {
+  padding: 16px 40px;
+  background: var(--gold);
+  color: var(--black);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  border: none; cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+  text-decoration: none;
+  display: inline-block;
+}
+.btn-primary:hover { background: #e0bf66; transform: translateY(-2px); }
+ 
+.btn-ghost {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cream-faint);
+  text-decoration: none;
+  display: flex; align-items: center; gap: 8px;
+  transition: color 0.2s;
+  background: none; border: none; cursor: pointer;
+  font-family: var(--font-ui);
+}
+.btn-ghost:hover { color: var(--cream); }
+.btn-ghost .arr { transition: transform 0.2s; }
+.btn-ghost:hover .arr { transform: translateX(4px); }
+ 
+/* RIGHT – map showcase */
+.hero-right {
+  position: relative;
+}
+ 
+.map-showcase {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4/3;
+}
+ 
+/* Main map frame */
+.map-main {
+  width: 85%;
+  aspect-ratio: 4/3;
+  position: relative;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.4),
+    0 40px 100px rgba(0,0,0,0.7),
+    0 0 60px rgba(201,168,76,0.04),
+    inset 0 0 80px rgba(0,0,0,0.3);
+  overflow: hidden;
+}
+ 
+.map-main-inner {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse at 35% 45%, rgba(180,150,80,0.12) 0%, transparent 55%),
+    radial-gradient(ellipse at 75% 65%, rgba(120,90,50,0.08) 0%, transparent 40%),
+    linear-gradient(160deg, #1e180e 0%, #2a2015 35%, #181208 70%, #0f0c06 100%);
+}
+ 
+.map-grid-lines {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(201,168,76,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(201,168,76,0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+ 
+/* SVG contours inside map */
+.map-contours {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+}
+ 
+.map-vignette {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(0,0,0,0.5) 100%);
+}
+ 
+.map-badge {
+  position: absolute;
+  bottom: 16px; right: 16px;
+  background: rgba(9,8,5,0.8);
+  border: 1px solid var(--border);
+  padding: 8px 14px;
+  backdrop-filter: blur(4px);
+}
+.map-badge-top {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--gold-dim);
+  margin-bottom: 2px;
+}
+.map-badge-val {
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: var(--cream);
+  font-weight: 400;
+}
+ 
+/* Floating mini card */
+.map-mini-card {
+  position: absolute;
+  right: -20px; bottom: 60px;
+  width: 160px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 14px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+  animation: floatCard 4s ease-in-out infinite;
+}
+@keyframes floatCard {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-6px); }
+}
+.mini-card-img {
+  width: 100%; aspect-ratio: 16/9;
+  background: linear-gradient(135deg, #1a1408, #2a1e10);
+  margin-bottom: 10px;
+  position: relative;
+  overflow: hidden;
+}
+.mini-card-img::after {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(201,168,76,0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(201,168,76,0.08) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+.mini-card-label {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.2em;
+  color: var(--gold-dim);
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+.mini-card-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: var(--cream);
+  font-weight: 400;
+}
+ 
+/* Year indicator */
+.map-year-tag {
+  position: absolute;
+  top: -16px; left: 20px;
+  background: var(--gold);
+  color: var(--black);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  padding: 5px 12px;
+  font-weight: 400;
+}
+ 
+/* HERO BOTTOM STATS */
+.hero-stats {
+  border-top: 1px solid var(--border-dim);
+  display: flex;
+}
+.hero-stat {
+  flex: 1;
+  padding: 28px 48px;
+  border-right: 1px solid var(--border-dim);
+  transition: background 0.2s;
+}
+.hero-stat:last-child { border-right: none; }
+.hero-stat:hover { background: rgba(201,168,76,0.02); }
+.stat-n {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 300;
+  color: var(--gold);
+  display: block;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+.stat-l {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--cream-faint);
+  display: block;
+}
+ 
+/* ══════════════════════════════════════
+   SECTION: MAP PREVIEWS
+══════════════════════════════════════ */
+.section-maps {
+  padding: 120px 48px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+ 
+.section-header {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  margin-bottom: 64px;
+}
+.section-kicker {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--gold);
+  opacity: 0.7;
+  margin-bottom: 12px;
+}
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 300;
+  color: var(--cream);
+  line-height: 1.05;
+}
+.section-title em {
+  font-style: italic;
+  color: var(--gold);
+}
+.section-link {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--cream-faint);
+  text-decoration: none;
+  display: flex; align-items: center; gap: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border-dim);
+  transition: color 0.2s, border-color 0.2s;
+}
+.section-link:hover { color: var(--gold); border-color: var(--border); }
+ 
+/* Map cards grid – nad grain overlay (9000), aby multiply neztmavoval karty */
+.maps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  position: relative;
+  z-index: 9001;
+}
+ 
+/* Karty sbírky – vždy tmavé, nezávisle na html.light (viz compare-label) */
+.map-card {
+  position: relative;
+  aspect-ratio: 3/4;
+  background: #1a160f;
+  overflow: hidden;
+  cursor: pointer;
+  group: true;
+}
+ 
+.map-card-bg {
+  position: absolute; inset: 0;
+  transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.map-card:hover .map-card-bg { transform: scale(1.04); }
+ 
+/* Different tones for each card */
+.map-card:nth-child(1) .map-card-bg {
+  background:
+    radial-gradient(ellipse at 40% 30%, rgba(180,140,60,0.15) 0%, transparent 60%),
+    linear-gradient(160deg, #201a0c 0%, #2e2518 100%);
+}
+.map-card:nth-child(2) .map-card-bg {
+  background:
+    radial-gradient(ellipse at 60% 50%, rgba(140,110,50,0.12) 0%, transparent 55%),
+    linear-gradient(140deg, #1a180c 0%, #261e12 100%);
+}
+.map-card:nth-child(3) .map-card-bg {
+  background:
+    radial-gradient(ellipse at 30% 60%, rgba(160,130,70,0.14) 0%, transparent 50%),
+    linear-gradient(150deg, #1e1a10 0%, #2a220e 100%);
+}
+ 
+/* SVG map art per card */
+.map-card-art {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  opacity: 0.6;
+  transition: opacity 0.4s;
+}
+.map-card:hover .map-card-art { opacity: 0.8; }
+ 
+.map-card-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top,
+    rgba(9,8,5,0.95) 0%,
+    rgba(9,8,5,0.4) 40%,
+    transparent 70%);
+  transition: opacity 0.3s;
+}
+ 
+.map-card-content {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  padding: 24px;
+  transform: translateY(4px);
+  transition: transform 0.3s;
+}
+.map-card:hover .map-card-content { transform: translateY(0); }
+ 
+.card-region {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(201, 168, 76, 0.5);
+  margin-bottom: 6px;
+}
+.card-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 400;
+  color: #f0ead8;
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+.card-meta {
+  font-size: 11px;
+  color: rgba(240, 234, 216, 0.18);
+  display: flex; gap: 12px;
+}
+.card-meta span {
+  display: flex; align-items: center; gap: 4px;
+}
+ 
+.card-hover-action {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%) scale(0.8);
+  opacity: 0;
+  background: rgba(201,168,76,0.9);
+  color: #090805;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  padding: 10px 20px;
+  transition: opacity 0.3s, transform 0.3s;
+  backdrop-filter: blur(4px);
+}
+.map-card:hover .card-hover-action {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+ 
+/* Featured wide card */
+.map-card.featured {
+  grid-column: span 2;
+  aspect-ratio: auto;
+  min-height: 380px;
+}
+
+/* ══════════════════════════════════════
+   SECTION: TEHDY VS. DNES
+══════════════════════════════════════ */
+.section-compare {
+  padding: 0 48px 120px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.section-compare .section-header {
+  margin-bottom: 40px;
+}
+.compare-viewport {
+  position: relative;
+  z-index: 9001;
+  height: 500px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.compare-layer {
+  position: absolute;
+  inset: 0;
+}
+.compare-today {
+  z-index: 1;
+  clip-path: inset(0 50% 0 0);
+  will-change: clip-path;
+}
+.compare-then {
+  z-index: 2;
+  clip-path: inset(0 0 0 50%);
+  will-change: clip-path;
+  pointer-events: none;
+}
+.compare-then .leaflet-container {
+  pointer-events: auto;
+}
+.compare-today .leaflet-container,
+.compare-then .leaflet-container {
+  width: 100%;
+  height: 100%;
+  background: var(--deep);
+  font-family: var(--font-ui);
+}
+.compare-attribution {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  z-index: 5;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  text-align: right;
+  background: rgba(9,8,5,0.85);
+  color: rgba(240,234,216,0.45);
+  padding: 4px 8px;
+  pointer-events: none;
+}
+.compare-attribution a {
+  color: rgba(201,168,76,0.5);
+  text-decoration: none;
+}
+.compare-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  transform: translateX(-50%);
+  z-index: 3;
+  pointer-events: none;
+}
+.compare-handle-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: var(--gold);
+  box-shadow: 0 0 16px rgba(201,168,76,0.35);
+}
+.compare-handle-grip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--gold);
+  box-shadow: 0 4px 24px rgba(0,0,0,0.45);
+  pointer-events: auto;
+  cursor: ew-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+.compare-handle-grip:hover,
+.compare-viewport.is-dragging .compare-handle-grip {
+  background: var(--surface2);
+  box-shadow: 0 4px 28px rgba(201,168,76,0.25);
+}
+.compare-handle-grip svg {
+  width: 18px;
+  height: 18px;
+  color: var(--gold);
+}
+.compare-label {
+  position: absolute;
+  bottom: 40px;
+  z-index: 4;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 8px 12px;
+  background: rgba(9,8,5,0.85);
+  border: 1px solid rgba(201,168,76,0.15);
+  color: #f0ead8;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+.compare-label--now  { left: 16px; }
+.compare-label--then { right: 16px; }
+
+/* ══════════════════════════════════════
+   SECTION: O PROJEKTU
+══════════════════════════════════════ */
+.section-about {
+  border-top: 1px solid var(--border-dim);
+  background: var(--surface);
+  padding: 120px 48px;
+}
+ 
+.about-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 120px;
+  align-items: start;
+}
+ 
+.about-left {}
+ 
+.about-right {
+  padding-top: 16px;
+}
+ 
+.about-body {
+  font-family: var(--font-display);
+  font-size: clamp(18px, 2vw, 24px);
+  font-weight: 300;
+  line-height: 1.65;
+  color: var(--cream-dim);
+  margin-bottom: 40px;
+}
+.about-body strong {
+  color: var(--cream);
+  font-weight: 400;
+}
+.about-body em {
+  font-style: italic;
+  color: var(--gold);
+}
+ 
+.about-detail {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--cream-faint);
+  margin-bottom: 48px;
+  max-width: 480px;
+}
+ 
+/* Timeline */
+.timeline {
+  display: flex; flex-direction: column; gap: 0;
+  border-left: 1px solid var(--border-dim);
+  padding-left: 32px;
+  margin-bottom: 48px;
+}
+.tl-item {
+  position: relative;
+  padding-bottom: 36px;
+}
+.tl-item:last-child { padding-bottom: 0; }
+.tl-item::before {
+  content: '';
+  position: absolute;
+  left: -37px; top: 5px;
+  width: 8px; height: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transform: rotate(45deg);
+  transition: background 0.2s, border-color 0.2s;
+}
+.tl-item:hover::before {
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.tl-year {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--gold-dim);
+  margin-bottom: 6px;
+}
+.tl-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--cream);
+  margin-bottom: 4px;
+}
+.tl-desc {
+  font-size: 12px;
+  color: var(--cream-faint);
+  line-height: 1.6;
+}
+ 
+/* Fact boxes */
+.fact-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin-bottom: 48px;
+}
+.fact-box {
+  background: var(--surface2);
+  padding: 24px;
+  border: 1px solid var(--border-dim);
+  transition: border-color 0.2s;
+}
+.fact-box:hover { border-color: var(--border); }
+.fact-icon {
+  font-size: 20px;
+  margin-bottom: 12px;
+  opacity: 0.7;
+}
+.fact-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cream);
+  margin-bottom: 6px;
+}
+.fact-text {
+  font-size: 12px;
+  color: var(--cream-faint);
+  line-height: 1.6;
+}
+ 
+.about-cta-row {
+  display: flex; gap: 16px; align-items: center;
+}
+ 
+/* ══════════════════════════════════════
+   FOOTER
+══════════════════════════════════════ */
+footer {
+  border-top: 1px solid var(--border-dim);
+  background: var(--deep);
+  padding: 64px 48px 40px;
+}
+ 
+.footer-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+ 
+.footer-top {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 64px;
+  padding-bottom: 48px;
+  border-bottom: 1px solid var(--border-dim);
+  margin-bottom: 32px;
+}
+ 
+.footer-brand {}
+.footer-logo-text {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 300;
+  color: var(--cream);
+  letter-spacing: 0.1em;
+  margin-bottom: 16px;
+  display: block;
+}
+.footer-tagline {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--cream-faint);
+  max-width: 260px;
+}
+ 
+.footer-col-title {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--gold-dim);
+  margin-bottom: 20px;
+}
+.footer-links {
+  list-style: none;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.footer-links a {
+  font-size: 12px;
+  color: var(--cream-faint);
+  text-decoration: none;
+  transition: color 0.2s;
+  letter-spacing: 0.02em;
+}
+.footer-links a:hover { color: var(--gold); }
+ 
+.footer-bottom {
+  display: flex; justify-content: space-between; align-items: center;
+}
+.footer-copy {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  color: var(--cream-faint);
+  opacity: 0.4;
+}
+.footer-meta {
+  display: flex; gap: 24px;
+}
+.footer-meta a {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--cream-faint);
+  opacity: 0.4;
+  text-decoration: none;
+  transition: opacity 0.2s;
+}
+.footer-meta a:hover { opacity: 0.8; }
+ 
+/* ══════════════════════════════════════
+   ANIMATIONS
+══════════════════════════════════════ */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(32px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+ 
+.hero-left > * {
+  animation: fadeUp 0.8s cubic-bezier(0.22,1,0.36,1) both;
+}
+.hero-kicker    { animation-delay: 0.1s; }
+.hero-title     { animation-delay: 0.2s; }
+.hero-desc      { animation-delay: 0.3s; }
+.hero-actions   { animation-delay: 0.4s; }
+.hero-right     { animation: fadeIn 1.2s ease 0.3s both; }
+.hero-stats     { animation: fadeUp 0.7s ease 0.5s both; }
+ 
+/* scroll reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+ 
+/* ══════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════ */
+@media (max-width: 1024px) {
+  .hero-inner { grid-template-columns: 1fr; padding: 60px 32px; }
+  .hero-left  { padding-right: 0; margin-bottom: 60px; }
+  .hero-right { display: none; }
+  .maps-grid  { grid-template-columns: 1fr 1fr; }
+  .map-card.featured { grid-column: span 2; }
+  .about-inner { grid-template-columns: 1fr; gap: 60px; }
+  .footer-top { grid-template-columns: 1fr 1fr; gap: 40px; }
+}
+@media (max-width: 640px) {
+  nav { padding: 0 20px; }
+  .nav-menu-btn { display: flex; }
+  .nav-links {
+    display: none;
+    position: fixed;
+    top: 68px; left: 0; right: 0;
+    flex-direction: column;
+    gap: 0;
+    padding: 8px 0 16px;
+    background: rgba(9,8,5,0.96);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    z-index: 99;
+  }
+  html.light .nav-links { background: rgba(245,240,232,0.96); }
+  nav.menu-open .nav-links { display: flex; }
+  .nav-links li { width: 100%; }
+  .nav-links a {
+    display: block;
+    padding: 14px 24px;
+    font-size: 12px;
+  }
+  .nav-cta { display: none; }
+  .section-maps, .section-about, .section-compare { padding-left: 20px; padding-right: 20px; }
+  .section-maps, .section-about { padding-top: 80px; padding-bottom: 80px; }
+  .section-compare { padding-bottom: 80px; }
+  .compare-viewport { height: 420px; }
+  .compare-label { font-size: 8px; padding: 6px 10px; }
+  .maps-grid { grid-template-columns: 1fr; }
+  .map-card.featured { grid-column: span 1; }
+  .section-header { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .hero-stats { flex-direction: column; }
+  .hero-stat { border-right: none; border-bottom: 1px solid var(--border-dim); }
+  .footer-top { grid-template-columns: 1fr; gap: 32px; }
+  footer { padding: 48px 20px 32px; }
+  .fact-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+ 
+<!-- ══════════════════════════════════════
+     NAV
+══════════════════════════════════════ -->
+<nav id="nav">
+  <a href="index.html" class="logo">
+    <!-- Logo mark: stylized compass / map pin -->
+    <div class="logo-mark">
+      <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Outer ring -->
+        <circle cx="16" cy="16" r="14" stroke="#c9a84c" stroke-width="0.8" opacity="0.6"/>
+        <!-- Inner ring -->
+        <circle cx="16" cy="16" r="9" stroke="#c9a84c" stroke-width="0.5" opacity="0.35"/>
+        <!-- Cross hairs -->
+        <line x1="16" y1="2" x2="16" y2="8" stroke="#c9a84c" stroke-width="1" opacity="0.7"/>
+        <line x1="16" y1="24" x2="16" y2="30" stroke="#c9a84c" stroke-width="1" opacity="0.7"/>
+        <line x1="2" y1="16" x2="8" y2="16" stroke="#c9a84c" stroke-width="1" opacity="0.7"/>
+        <line x1="24" y1="16" x2="30" y2="16" stroke="#c9a84c" stroke-width="1" opacity="0.7"/>
+        <!-- North pointer -->
+        <polygon points="16,7 18,16 16,14 14,16" fill="#c9a84c" opacity="0.9"/>
+        <!-- South pointer -->
+        <polygon points="16,25 18,16 16,18 14,16" fill="#c9a84c" opacity="0.35"/>
+        <!-- Center dot -->
+        <circle cx="16" cy="16" r="1.5" fill="#c9a84c"/>
+      </svg>
+    </div>
+    <div class="logo-text">
+      <span class="logo-primary">Old Maps</span>
+      <span class="logo-secondary" data-i18n="nav.logo_secondary">Vojenské mapování</span>
+    </div>
+  </a>
+
+  <ul class="nav-links">
+    <li><a href="#maps"              data-i18n="nav.collection">Sbírka</a></li>
+    <li><a href="o-projektu.html"    data-i18n="nav.about">O projektu</a></li>
+    <li><a href="o-projektu.html#history" data-i18n="nav.history">Historie</a></li>
+    <li><a href="#contact"           data-i18n="nav.contact">Kontakt</a></li>
+  </ul>
+
+  <div class="nav-right">
+    <button class="nav-menu-btn" id="navMenuBtn" aria-label="Menu" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <line x1="4" y1="7"  x2="20" y2="7"/>
+        <line x1="4" y1="12" x2="20" y2="12"/>
+        <line x1="4" y1="17" x2="20" y2="17"/>
+      </svg>
+    </button>
+    <div class="lang-toggle" id="langToggle">
+      <button class="lang-btn active" data-lang="cs" aria-pressed="true">CZ</button>
+      <span class="lang-sep">·</span>
+      <button class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <button class="theme-toggle" id="themeToggle" aria-label="Přepnout vzhled">
+      <!-- Měsíc (dark mode) -->
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+      <!-- Slunce (light mode) -->
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="5"/>
+        <line x1="12" y1="1"     x2="12" y2="3"/>
+        <line x1="12" y1="21"    x2="12" y2="23"/>
+        <line x1="4.22" y1="4.22"   x2="5.64" y2="5.64"/>
+        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+        <line x1="1"  y1="12" x2="3"  y2="12"/>
+        <line x1="21" y1="12" x2="23" y2="12"/>
+        <line x1="4.22"  y1="19.78" x2="5.64"  y2="18.36"/>
+        <line x1="18.36" y1="5.64"  x2="19.78" y2="4.22"/>
+      </svg>
+    </button>
+    <a href="#maps" class="nav-cta" data-i18n="nav.browse">Procházet →</a>
+  </div>
+</nav> 
+<!-- ══════════════════════════════════════
+     HERO
+══════════════════════════════════════ -->
+<section class="hero">
+  <div class="hero-glow"></div>
+ 
+  <div class="hero-inner">
+ 
+    <!-- LEFT -->
+    <div class="hero-left">
+      <div class="hero-kicker">
+        <div class="kicker-line"></div>
+        <span class="kicker-text" data-i18n="hero.kicker">Digitální archiv · 1836–1852</span>
+      </div>
+
+      <h1 class="hero-title">
+        <span class="line-1" data-i18n="hero.title_1">Historické</span>
+        <span class="line-2" data-i18n="hero.title_2">mapy Čech</span>
+        <span class="line-3" data-i18n="hero.title_3">Morava &amp; Slezsko</span>
+      </h1>
+
+      <p class="hero-desc" data-i18n="hero.desc">
+        Sbírka digitalizovaných listů druhého vojenského mapování.
+        Krajina, sídla a cesty zachycené před průmyslovou revolucí —
+        v rozlišení pro badatelskou práci.
+      </p>
+
+      <div class="hero-actions">
+        <a href="#maps" class="btn-primary" data-i18n="hero.btn_browse">Procházet sbírku</a>
+        <a href="o-projektu.html" class="btn-ghost"><span data-i18n="hero.btn_about">O projektu</span> <span class="arr">→</span></a>
+      </div>
+    </div>
+ 
+    <!-- RIGHT -->
+    <div class="hero-right">
+      <div class="map-showcase">
+        <div class="map-year-tag">1842</div>
+ 
+        <div class="map-main">
+          <div class="map-main-inner"></div>
+          <div class="map-grid-lines"></div>
+ 
+          <!-- Contour / terrain SVG -->
+          <svg class="map-contours" viewBox="0 0 500 380" xmlns="http://www.w3.org/2000/svg">
+            <!-- Terrain contours -->
+            <g stroke="rgba(201,168,76,0.12)" stroke-width="0.8" fill="none">
+              <path d="M 20,60 Q 80,40 150,55 Q 220,70 300,50 Q 370,35 450,60 Q 480,70 500,65"/>
+              <path d="M 0,90 Q 60,72 130,85 Q 200,98 280,78 Q 350,62 430,85 Q 470,95 500,90"/>
+              <path d="M 0,125 Q 50,108 120,120 Q 190,132 265,115 Q 340,100 415,118 Q 460,128 500,122"/>
+              <path d="M 0,162 Q 45,148 115,158 Q 185,168 258,152 Q 332,138 405,155 Q 455,165 500,158"/>
+              <path d="M 0,200 Q 42,188 108,197 Q 175,206 248,191 Q 320,178 393,194 Q 448,204 500,198"/>
+              <path d="M 0,238 Q 40,228 105,236 Q 170,244 243,230 Q 315,218 388,233 Q 445,242 500,237"/>
+              <path d="M 0,276 Q 38,268 102,275 Q 166,282 238,269 Q 310,257 382,272 Q 440,281 500,276"/>
+              <path d="M 0,314 Q 36,308 100,314 Q 163,320 234,308 Q 305,297 378,311 Q 438,320 500,315"/>
+            </g>
+            <!-- Rivers -->
+            <path d="M 120,0 Q 130,40 125,80 Q 118,130 130,170 Q 142,210 138,260 Q 134,310 145,380"
+              stroke="rgba(100,150,200,0.2)" stroke-width="2" fill="none"/>
+            <path d="M 320,0 Q 315,50 325,100 Q 335,150 328,200 Q 320,250 335,300 Q 345,340 340,380"
+              stroke="rgba(100,150,200,0.15)" stroke-width="1.5" fill="none"/>
+            <path d="M 0,220 Q 60,215 120,220 Q 180,225 240,218 Q 300,212 360,220 Q 420,228 500,222"
+              stroke="rgba(100,150,200,0.1)" stroke-width="1" fill="none"/>
+            <!-- Settlement marks -->
+            <g fill="rgba(201,168,76,0.4)">
+              <rect x="128" y="138" width="6" height="6" rx="0.5"/>
+              <rect x="246" y="158" width="5" height="5" rx="0.5"/>
+              <rect x="338" y="122" width="7" height="7" rx="0.5"/>
+              <rect x="180" y="218" width="5" height="5" rx="0.5"/>
+              <rect x="290" y="245" width="4" height="4" rx="0.5"/>
+              <rect x="410" y="175" width="5" height="5" rx="0.5"/>
+              <rect x="72" y="192" width="4" height="4" rx="0.5"/>
+            </g>
+            <!-- Road lines -->
+            <g stroke="rgba(201,168,76,0.15)" stroke-width="1" stroke-dasharray="8 4" fill="none">
+              <path d="M 128,141 Q 190,148 246,161"/>
+              <path d="M 246,161 Q 295,170 338,125"/>
+              <path d="M 128,141 Q 100,165 72,195"/>
+            </g>
+            <!-- Active area selection -->
+            <rect x="210" y="130" width="140" height="100" rx="2"
+              fill="rgba(201,168,76,0.04)"
+              stroke="rgba(201,168,76,0.25)" stroke-width="1"
+              stroke-dasharray="5 3"/>
+            <!-- Crosshair -->
+            <g stroke="rgba(201,168,76,0.7)" stroke-width="0.8">
+              <line x1="276" y1="173" x2="290" y2="173"/>
+              <line x1="283" y1="166" x2="283" y2="180"/>
+              <circle cx="283" cy="173" r="5" fill="none"/>
+              <circle cx="283" cy="173" r="1.5" fill="rgba(201,168,76,0.7)"/>
+            </g>
+            <!-- Sheet label -->
+            <text x="480" y="370" text-anchor="end"
+              font-family="monospace" font-size="8" fill="rgba(201,168,76,0.2)"
+              letter-spacing="1">SHEET XIV · BOHEMIA</text>
+          </svg>
+ 
+          <div class="map-vignette"></div>
+ 
+          <div class="map-badge">
+            <div class="map-badge-top" data-i18n="hero.badge_top">Mapový list</div>
+            <div class="map-badge-val" data-i18n="hero.badge_val">XIV — Praha okolí</div>
+          </div>
+        </div>
+ 
+        <!-- Floating mini card -->
+        <div class="map-mini-card">
+          <div class="mini-card-img"></div>
+          <div class="mini-card-label" data-i18n="hero.mini_label">Další list</div>
+          <div class="mini-card-title">Morava · VII</div>
+        </div>
+ 
+      </div>
+    </div>
+ 
+  </div>
+ 
+  <!-- STATS BAR -->
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <span class="stat-n">274</span>
+      <span class="stat-l" data-i18n="stat.sheets">Mapových listů</span>
+    </div>
+    <div class="hero-stat">
+      <span class="stat-n">1836</span>
+      <span class="stat-l" data-i18n="stat.start">Zahájení mapování</span>
+    </div>
+    <div class="hero-stat">
+      <span class="stat-n">1:28 800</span>
+      <span class="stat-l" data-i18n="stat.scale">Měřítko originálů</span>
+    </div>
+    <div class="hero-stat">
+      <span class="stat-n">3</span>
+      <span class="stat-l" data-i18n="stat.lands">Historické země</span>
+    </div>
+    <div class="hero-stat">
+      <span class="stat-n">600+</span>
+      <span class="stat-l" data-i18n="stat.dpi">DPI rozlišení skenů</span>
+    </div>
+  </div>
+</section>
+ 
+ 
+<!-- ══════════════════════════════════════
+     MAP PREVIEWS
+══════════════════════════════════════ -->
+<section class="section-maps reveal" id="maps">
+  <div class="section-header">
+    <div>
+      <div class="section-kicker" data-i18n="maps.kicker">Sbírka</div>
+      <h2 class="section-title" data-i18n="maps.title">Vyberte<br><em>oblast</em></h2>
+    </div>
+    <a href="#maps" class="section-link" data-i18n="maps.view_all">Zobrazit vše →</a>
+  </div>
+ 
+  <div class="maps-grid">
+ 
+    <!-- Card 1 – Featured (wide) -->
+    <div class="map-card featured">
+      <div class="map-card-bg"></div>
+      <svg class="map-card-art" viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg">
+        <g stroke="rgba(201,168,76,0.1)" stroke-width="0.6" fill="none">
+          <path d="M 0,50 Q 100,35 200,48 Q 300,61 400,42 Q 500,28 600,50"/>
+          <path d="M 0,95 Q 100,80 200,93 Q 300,106 400,87 Q 500,73 600,95"/>
+          <path d="M 0,140 Q 100,127 200,139 Q 300,151 400,133 Q 500,119 600,140"/>
+          <path d="M 0,185 Q 100,174 200,185 Q 300,196 400,179 Q 500,166 600,185"/>
+          <path d="M 0,230 Q 100,221 200,231 Q 300,241 400,225 Q 500,213 600,230"/>
+          <path d="M 0,275 Q 100,268 200,277 Q 300,286 400,271 Q 500,260 600,275"/>
+          <path d="M 0,320 Q 100,315 200,323 Q 300,331 400,317 Q 500,307 600,320"/>
+        </g>
+        <path d="M 180,0 Q 185,60 178,120 Q 170,180 182,240 Q 192,300 188,380"
+          stroke="rgba(100,150,200,0.18)" stroke-width="2" fill="none"/>
+        <g fill="rgba(201,168,76,0.35)">
+          <rect x="178" y="95" width="7" height="7"/>
+          <rect x="290" y="112" width="6" height="6"/>
+          <rect x="385" y="88" width="8" height="8"/>
+          <rect x="130" y="155" width="5" height="5"/>
+          <rect x="440" y="145" width="5" height="5"/>
+        </g>
+      </svg>
+      <div class="map-card-overlay"></div>
+      <div class="map-card-content">
+        <div class="card-region" data-i18n="maps.bohemia_region">Čechy · 147 listů</div>
+        <div class="card-title"  data-i18n="maps.bohemia_title">Království české</div>
+        <div class="card-meta">
+          <span>1838–1845</span>
+          <span>·</span>
+          <span>1 : 28 800</span>
+        </div>
+      </div>
+      <div class="card-hover-action" data-i18n="maps.card_action">Otevřít sbírku</div>
+    </div>
+
+    <!-- Card 2 -->
+    <div class="map-card">
+      <div class="map-card-bg"></div>
+      <svg class="map-card-art" viewBox="0 0 300 400" xmlns="http://www.w3.org/2000/svg">
+        <g stroke="rgba(201,168,76,0.1)" stroke-width="0.6" fill="none">
+          <path d="M 0,40 Q 75,28 150,40 Q 225,52 300,40"/>
+          <path d="M 0,90 Q 75,78 150,90 Q 225,102 300,90"/>
+          <path d="M 0,140 Q 75,130 150,141 Q 225,152 300,140"/>
+          <path d="M 0,190 Q 75,182 150,192 Q 225,202 300,190"/>
+          <path d="M 0,240 Q 75,234 150,243 Q 225,252 300,240"/>
+          <path d="M 0,290 Q 75,285 150,293 Q 225,301 300,290"/>
+          <path d="M 0,340 Q 75,336 150,343 Q 225,350 300,340"/>
+        </g>
+        <path d="M 150,0 Q 145,80 152,160 Q 158,240 150,320 Q 144,370 148,400"
+          stroke="rgba(100,150,200,0.2)" stroke-width="1.5" fill="none"/>
+        <g fill="rgba(201,168,76,0.35)">
+          <rect x="148" y="115" width="6" height="6"/>
+          <rect x="90" y="168" width="5" height="5"/>
+          <rect x="210" y="148" width="5" height="5"/>
+        </g>
+      </svg>
+      <div class="map-card-overlay"></div>
+      <div class="map-card-content">
+        <div class="card-region" data-i18n="maps.moravia_region">Morava · 84 listů</div>
+        <div class="card-title"  data-i18n="maps.moravia_title">Markrabství<br>moravské</div>
+        <div class="card-meta">
+          <span>1836–1843</span>
+        </div>
+      </div>
+      <div class="card-hover-action" data-i18n="maps.card_action">Otevřít sbírku</div>
+    </div>
+
+    <!-- Card 3 -->
+    <div class="map-card">
+      <div class="map-card-bg"></div>
+      <svg class="map-card-art" viewBox="0 0 300 400" xmlns="http://www.w3.org/2000/svg">
+        <g stroke="rgba(201,168,76,0.1)" stroke-width="0.6" fill="none">
+          <path d="M 0,35 Q 75,22 150,35 Q 225,48 300,35"/>
+          <path d="M 0,82 Q 75,70 150,83 Q 225,95 300,82"/>
+          <path d="M 0,130 Q 75,119 150,131 Q 225,143 300,130"/>
+          <path d="M 0,178 Q 75,169 150,179 Q 225,189 300,178"/>
+          <path d="M 0,226 Q 75,219 150,227 Q 225,235 300,226"/>
+          <path d="M 0,274 Q 75,268 150,275 Q 225,282 300,274"/>
+          <path d="M 0,322 Q 75,318 150,324 Q 225,330 300,322"/>
+        </g>
+        <path d="M 80,0 Q 85,80 78,160 Q 72,240 80,320 Q 86,370 82,400"
+          stroke="rgba(100,150,200,0.18)" stroke-width="1.5" fill="none"/>
+        <g fill="rgba(201,168,76,0.35)">
+          <rect x="78" y="105" width="6" height="6"/>
+          <rect x="160" y="148" width="5" height="5"/>
+          <rect x="220" y="125" width="5" height="5"/>
+          <rect x="100" y="200" width="4" height="4"/>
+        </g>
+      </svg>
+      <div class="map-card-overlay"></div>
+      <div class="map-card-content">
+        <div class="card-region" data-i18n="maps.silesia_region">Slezsko · 43 listů</div>
+        <div class="card-title"  data-i18n="maps.silesia_title">České<br>Slezsko</div>
+        <div class="card-meta">
+          <span>1839–1852</span>
+        </div>
+      </div>
+      <div class="card-hover-action" data-i18n="maps.card_action">Otevřít sbírku</div>
+    </div>
+ 
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════
+     TEHDY VS. DNES
+══════════════════════════════════════ -->
+<section class="section-compare reveal" id="compare">
+  <div class="section-header">
+    <div>
+      <div class="section-kicker" data-i18n="compare.kicker">Tehdy vs. Dnes</div>
+      <h2 class="section-title" data-i18n="compare.title">Krajina <em>tehdy a dnes</em></h2>
+    </div>
+  </div>
+
+  <div class="compare-viewport" id="compareViewport" aria-label="Porovnání historické a současné mapy">
+    <div class="compare-layer compare-today" id="compareToday">
+      <div id="compareMapToday"></div>
+    </div>
+
+    <div class="compare-layer compare-then" id="compareThen">
+      <div id="compareMapThen"></div>
+    </div>
+
+    <div class="compare-handle" id="compareHandle">
+      <div class="compare-handle-line"></div>
+      <button type="button" class="compare-handle-grip" id="compareGrip" aria-label="Posunout hranici porovnání">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/>
+        </svg>
+      </button>
+    </div>
+
+    <span class="compare-label compare-label--now"  data-i18n="compare.label_now">Dnes · OpenStreetMap</span>
+    <span class="compare-label compare-label--then" data-i18n="compare.label_then">1842 · druhé vojenské mapování</span>
+    <div class="compare-attribution" id="compareAttribution">
+      &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>
+      &nbsp;&middot;&nbsp;
+      <span id="compareHistoricAttr">&copy; <a href="https://www.cuzk.gov.cz/" target="_blank" rel="noopener">ČÚZK</a></span>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════
+     O PROJEKTU
+══════════════════════════════════════ -->
+<section class="section-about reveal" id="about">
+  <div class="about-inner">
+ 
+    <div class="about-left">
+      <div class="section-kicker" data-i18n="about.kicker">O projektu</div>
+      <p class="about-body" data-i18n="about.body">
+        <strong>Druhé vojenské mapování</strong> zachytilo střední Evropu
+        v době, kdy krajina ještě nebyla poznamenána
+        <em>průmyslovou revolucí</em>. Každý list je
+        historickým dokumentem.
+      </p>
+      <p class="about-detail" data-i18n="about.detail">
+        Tato sbírka zpřístupňuje digitalizované listy mapování provedeného
+        v letech 1836–1852 na území dnešní České republiky. Mapy vznikaly
+        přímým měřením v terénu v měřítku 1 : 28 800 a zachycují
+        tehdejší síť cest, vodní toky, lesy, osídlení i správní hranice.
+      </p>
+
+      <div class="about-cta-row">
+        <a href="o-projektu.html" class="btn-primary" data-i18n="about.btn_more">Více o projektu</a>
+        <a href="#contact" class="btn-ghost"><span data-i18n="about.btn_contact">Kontakt</span> <span class="arr">→</span></a>
+      </div>
+    </div>
+ 
+    <div class="about-right">
+ 
+      <div class="fact-grid">
+        <div class="fact-box">
+          <div class="fact-icon">◎</div>
+          <div class="fact-title" data-i18n="about.fact1_title">Přímé měření</div>
+          <div class="fact-text"  data-i18n="about.fact1_text">Mapy vznikaly triangulací a přímým měřením v terénu, nikoli překreslováním starších podkladů.</div>
+        </div>
+        <div class="fact-box">
+          <div class="fact-icon">⬚</div>
+          <div class="fact-title" data-i18n="about.fact2_title">Vojenský účel</div>
+          <div class="fact-text"  data-i18n="about.fact2_text">Primárně určeny pro potřeby habsburské armády. Detail zachycení terénu byl tehdy nevídaný.</div>
+        </div>
+        <div class="fact-box">
+          <div class="fact-icon">◈</div>
+          <div class="fact-title" data-i18n="about.fact3_title">Vysoké rozlišení</div>
+          <div class="fact-text"  data-i18n="about.fact3_text">Skeny pořízeny v rozlišení umožňujícím badatelskou práci s detailem jednotlivých usedlostí.</div>
+        </div>
+        <div class="fact-box">
+          <div class="fact-icon">◇</div>
+          <div class="fact-title" data-i18n="about.fact4_title">Soukromá sbírka</div>
+          <div class="fact-text"  data-i18n="about.fact4_text">Materiály pocházejí ze soukromé rodinné sbírky budované po generace.</div>
+        </div>
+      </div>
+ 
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-year">1806</div>
+          <div class="tl-title" data-i18n="about.tl1_title">První vojenské mapování</div>
+          <div class="tl-desc"  data-i18n="about.tl1_desc">Josefské mapování — předchůdce, méně přesné, sketchy v terénu.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-year">1836</div>
+          <div class="tl-title" data-i18n="about.tl2_title">Zahájení druhého mapování</div>
+          <div class="tl-desc"  data-i18n="about.tl2_desc">Františkovo mapování začíná na území Čech. Systematická triangulace.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-year">1852</div>
+          <div class="tl-title" data-i18n="about.tl3_title">Dokončení sbírky</div>
+          <div class="tl-desc"  data-i18n="about.tl3_desc">Pokrytí celého území Koruny české. 274 listů v měřítku 1 : 28 800.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-year">2024</div>
+          <div class="tl-title" data-i18n="about.tl4_title">Digitalizace a web</div>
+          <div class="tl-desc"  data-i18n="about.tl4_desc">Vysokorozlišenostní skeny sbírky zpřístupněny online pro badatelskou veřejnost.</div>
+        </div>
+      </div>
+ 
+    </div>
+  </div>
+</section>
+ 
+ 
+<!-- ══════════════════════════════════════
+     FOOTER
+══════════════════════════════════════ -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+ 
+      <div class="footer-brand">
+        <span class="footer-logo-text">Old Maps</span>
+        <p class="footer-tagline" data-i18n="footer.tagline">
+          Digitální archiv druhého vojenského mapování zemí Koruny české.
+          Sbírka historických mapových listů z let 1836–1852.
+        </p>
+      </div>
+
+      <div>
+        <div class="footer-col-title" data-i18n="footer.col_collection">Sbírka</div>
+        <ul class="footer-links">
+          <li><a href="#maps" data-i18n="footer.link_bohemia">Čechy</a></li>
+          <li><a href="#maps" data-i18n="footer.link_moravia">Morava</a></li>
+          <li><a href="#maps" data-i18n="footer.link_silesia">Slezsko</a></li>
+          <li><a href="#maps" data-i18n="footer.link_all">Všechny listy</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="footer-col-title" data-i18n="footer.col_project">Projekt</div>
+        <ul class="footer-links">
+          <li><a href="o-projektu.html" data-i18n="footer.link_mapping">O mapování</a></li>
+          <li><a href="o-projektu.html#collection" data-i18n="footer.link_coll_page">O sbírce</a></li>
+          <li><a href="o-projektu.html#method" data-i18n="footer.link_method">Metodologie</a></li>
+          <li><a href="#contact" data-i18n="footer.link_contact">Kontakt</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="footer-col-title" data-i18n="footer.col_info">Informace</div>
+        <ul class="footer-links">
+          <li><a href="o-projektu.html#collection" data-i18n="footer.link_usage">Použití map</a></li>
+          <li><a href="o-projektu.html#collection" data-i18n="footer.link_license">Licence</a></li>
+          <li><a href="o-projektu.html" data-i18n="footer.link_cite">Citace</a></li>
+          <li><a href="o-projektu.html#method" data-i18n="footer.link_faq">FAQ</a></li>
+        </ul>
+      </div>
+ 
+    </div>
+ 
+    <div class="footer-bottom" id="contact">
+      <span class="footer-copy" data-i18n="footer.copy">© 2026 Old Maps · Všechna práva vyhrazena</span>
+      <div class="footer-meta">
+        <a href="o-projektu.html#collection" data-i18n="footer.privacy">Ochrana dat</a>
+        <a href="o-projektu.html#collection" data-i18n="footer.terms">Podmínky užití</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+UI.init();
+(function () {
+  const viewport = document.getElementById('compareViewport');
+  const todayLayer = document.getElementById('compareToday');
+  const thenLayer  = document.getElementById('compareThen');
+  const handle       = document.getElementById('compareHandle');
+  const grip         = document.getElementById('compareGrip');
+  if (!viewport || !todayLayer || !thenLayer || !handle || !grip) return;
+
+  const MAP_CENTER = [50.0755, 14.4378];
+  const MAP_ZOOM   = 11;
+
+  let position = 0.5;
+  let dragging = false;
+  let syncing  = false;
+  let mapToday = null;
+  let mapThen  = null;
+
+  function clamp(v) {
+    return Math.max(0.05, Math.min(0.95, v));
+  }
+
+  function setPosition(ratio) {
+    position = clamp(ratio);
+    const pct = position * 100;
+    todayLayer.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+    thenLayer.style.clipPath  = `inset(0 0 0 ${pct}%)`;
+    handle.style.left = `${pct}%`;
+  }
+
+  function ratioFromClientX(clientX) {
+    const rect = viewport.getBoundingClientRect();
+    return (clientX - rect.left) / rect.width;
+  }
+
+  function setMapsInteractive(active) {
+    [mapToday, mapThen].forEach((map) => {
+      if (!map) return;
+      if (active) map.dragging.enable();
+      else map.dragging.disable();
+    });
+  }
+
+  function startDrag() {
+    dragging = true;
+    viewport.classList.add('is-dragging');
+    setMapsInteractive(false);
+  }
+
+  function stopDrag() {
+    if (!dragging) return;
+    dragging = false;
+    viewport.classList.remove('is-dragging');
+    setMapsInteractive(true);
+  }
+
+  function onPointerMove(clientX) {
+    if (!dragging) return;
+    setPosition(ratioFromClientX(clientX));
+  }
+
+  grip.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    startDrag();
+  });
+
+  window.addEventListener('mousemove', (e) => onPointerMove(e.clientX));
+  window.addEventListener('mouseup', stopDrag);
+
+  grip.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    startDrag();
+  }, { passive: false });
+
+  window.addEventListener('touchmove', (e) => {
+    if (!dragging || !e.touches.length) return;
+    e.preventDefault();
+    onPointerMove(e.touches[0].clientX);
+  }, { passive: false });
+
+  window.addEventListener('touchend', stopDrag);
+  window.addEventListener('touchcancel', stopDrag);
+
+  setPosition(position);
+
+  function syncMaps(source, target) {
+    if (syncing || !source || !target) return;
+    syncing = true;
+    target.setView(source.getCenter(), source.getZoom(), { animate: false });
+    syncing = false;
+  }
+
+  function bindMapSync(source, target) {
+    ['move', 'zoom', 'zoomend'].forEach((evt) => {
+      source.on(evt, () => syncMaps(source, target));
+    });
+  }
+
+  function createBaseMap(elementId) {
+    return L.map(elementId, {
+      center: MAP_CENTER,
+      zoom: MAP_ZOOM,
+      zoomControl: false,
+      attributionControl: false,
+      scrollWheelZoom: false,
+    });
+  }
+
+  const PROBE_BBOX = '14.2,50.0,14.7,50.15';
+  const MIN_TILE_BYTES = 500;
+
+  const HISTORIC_SOURCES = [
+    {
+      id: 'cuzk-wms',
+      label: 'ČÚZK WMS – druhé vojenské mapování',
+      type: 'wms',
+      urls: [
+        'https://ags.cuzk.cz/arcgis/services/HIST/MapServer/WmsServer',
+        'https://ags.cuzk.gov.cz/arcgis/services/HIST/MapServer/WmsServer',
+      ],
+      layers: 'secondmilitary',
+      attribution: '&copy; <a href="https://www.cuzk.gov.cz/" target="_blank" rel="noopener">ČÚZK</a>',
+    },
+    {
+      id: 'stadia-watercolor',
+      label: 'Stadia Stamen Watercolor (fallback)',
+      type: 'xyz',
+      url: 'https://tiles.stadiamaps.com/tiles/stamen_watercolor/{z}/{x}/{y}.jpg',
+      attribution: '&copy; <a href="https://stadiamaps.com/" target="_blank" rel="noopener">Stadia Maps</a> &copy; <a href="https://stamen.com/" target="_blank" rel="noopener">Stamen Design</a>',
+    },
+    {
+      id: 'geoportal-wmts',
+      label: 'WMTS Národní geoportál – ZABAGED',
+      type: 'wmts',
+      wmtsUrl: 'https://geoportal.cuzk.cz/WMTS_ZABAGED/WMTService.aspx',
+      wmsFallback: {
+        url: 'https://ags.cuzk.gov.cz/arcgis1/services/ZTM/ZTM250/MapServer/WMSServer',
+        layers: '0',
+      },
+      attribution: '&copy; <a href="https://www.cuzk.gov.cz/" target="_blank" rel="noopener">ČÚZK</a> · ZTM 250',
+    },
+  ];
+
+  function setHistoricAttribution(html) {
+    const el = document.getElementById('compareHistoricAttr');
+    if (el) el.innerHTML = html;
+  }
+
+  async function probeWmsSource(source) {
+    for (const baseUrl of source.urls) {
+      const capUrl = `${baseUrl}?service=WMS&request=GetCapabilities&version=1.1.1`;
+      console.log('[compare] Testuji WMS GetCapabilities:', capUrl);
+
+      try {
+        const capRes = await fetch(capUrl);
+        console.log('[compare] → Capabilities HTTP', capRes.status, capRes.statusText, '|', baseUrl);
+
+        if (!capRes.ok) {
+          console.error('[compare] → Capabilities chyba HTTP', capRes.status, '|', baseUrl);
+          continue;
+        }
+
+        const capText = await capRes.text();
+        if (!/WMS_Capabilities|WMT_MS_Capabilities/.test(capText)) {
+          console.warn('[compare] → Neplatná WMS odpověď |', baseUrl);
+          continue;
+        }
+
+        if (!capText.includes(source.layers)) {
+          console.warn('[compare] → Vrstva „' + source.layers + '“ nenalezena v capabilities |', baseUrl);
+        }
+
+        const mapUrl = `${baseUrl}?service=WMS&request=GetMap&version=1.1.1&layers=${encodeURIComponent(source.layers)}&styles=&srs=EPSG:4326&bbox=${PROBE_BBOX}&width=256&height=256&format=image/png`;
+        console.log('[compare] Testuji WMS GetMap:', mapUrl);
+
+        const mapRes = await fetch(mapUrl);
+        const blob = await mapRes.blob();
+        console.log('[compare] → GetMap HTTP', mapRes.status, '| velikost', blob.size, 'B |', baseUrl);
+
+        if (!mapRes.ok || blob.size < MIN_TILE_BYTES) {
+          console.error('[compare] → GetMap selhal nebo prázdná odpověď |', baseUrl);
+          continue;
+        }
+
+        console.log('[compare] ✓ WMS OK:', baseUrl, '| vrstva:', source.layers);
+        return { ...source, type: 'wms', url: baseUrl };
+      } catch (err) {
+        console.error('[compare] → WMS fetch selhal:', err.message, '|', baseUrl);
+      }
+    }
+
+    return null;
+  }
+
+  async function probeXyzSource(source) {
+    const url = source.url
+      .replace('{z}', '11')
+      .replace('{x}', '1108')
+      .replace('{y}', '692');
+
+    console.log('[compare] Testuji XYZ tile:', url);
+
+    try {
+      const res = await fetch(url);
+      const blob = await res.blob();
+      console.log('[compare] → HTTP', res.status, res.statusText, '| velikost', blob.size, 'B |', url);
+
+      if (!res.ok || blob.size < MIN_TILE_BYTES) {
+        console.error('[compare] → XYZ tile selhala |', url);
+        return null;
+      }
+
+      console.log('[compare] ✓ XYZ OK:', source.url);
+      return source;
+    } catch (err) {
+      console.error('[compare] → XYZ fetch selhal:', err.message, '|', url);
+      return null;
+    }
+  }
+
+  async function probeWmtsSource(source) {
+    const capUrl = `${source.wmtsUrl}?service=WMTS&request=GetCapabilities`;
+    console.log('[compare] Testuji WMTS GetCapabilities:', capUrl);
+
+    try {
+      const capRes = await fetch(capUrl);
+      console.log('[compare] → WMTS HTTP', capRes.status, capRes.statusText, '|', source.wmtsUrl);
+
+      if (capRes.ok) {
+        const capText = await capRes.text();
+        if (/Capabilities|wmts:Capabilities/.test(capText)) {
+          console.log('[compare] ✓ WMTS capabilities OK – používám WMS fallback (Leaflet bez WMTS pluginu)');
+        }
+      } else {
+        console.error('[compare] → WMTS nedostupné HTTP', capRes.status, '|', source.wmtsUrl);
+      }
+    } catch (err) {
+      console.error('[compare] → WMTS fetch selhal:', err.message, '|', source.wmtsUrl);
+    }
+
+    if (!source.wmsFallback) return null;
+
+    console.log('[compare] → WMTS fallback na WMS (ZTM 250 / geoportal)');
+    return probeWmsSource({
+      ...source,
+      type: 'wms',
+      urls: [source.wmsFallback.url],
+      layers: source.wmsFallback.layers,
+    });
+  }
+
+  async function resolveHistoricSource() {
+    for (let i = 0; i < HISTORIC_SOURCES.length; i++) {
+      const source = HISTORIC_SOURCES[i];
+      console.log('[compare] Pokus', i + 1, 'z', HISTORIC_SOURCES.length, '–', source.label);
+
+      let resolved = null;
+      if (source.type === 'wms') resolved = await probeWmsSource(source);
+      else if (source.type === 'xyz') resolved = await probeXyzSource(source);
+      else if (source.type === 'wmts') resolved = await probeWmtsSource(source);
+
+      if (resolved) return resolved;
+    }
+
+    console.error('[compare] Žádný historický zdroj nevrátil platná data.');
+    return null;
+  }
+
+  function bindLayerEvents(layer, label) {
+    layer.on('tileload', (e) => {
+      console.log('[compare] Dlaždice načtena (' + label + '):', e.coords.z + '/' + e.coords.x + '/' + e.coords.y);
+    });
+
+    layer.on('tileerror', (e) => {
+      const src = e.tile && (e.tile.currentSrc || e.tile.src);
+      console.error('[compare] Dlaždice selhala (' + label + '):', e.coords.z + '/' + e.coords.x + '/' + e.coords.y, src || '');
+    });
+  }
+
+  function addHistoricLayer(map, source) {
+    let layer;
+
+    if (source.url && source.layers != null) {
+      layer = L.tileLayer.wms(source.url, {
+        layers: source.layers,
+        format: 'image/png',
+        transparent: false,
+        version: '1.1.1',
+        attribution: source.attribution,
+      });
+    } else if (source.type === 'xyz') {
+      layer = L.tileLayer(source.url, {
+        maxZoom: 18,
+        attribution: source.attribution,
+      });
+    }
+
+    if (!layer) return null;
+
+    bindLayerEvents(layer, source.id);
+    layer.addTo(map);
+    return layer;
+  }
+
+  async function initMaps() {
+    if (mapToday || typeof L === 'undefined') return;
+
+    mapToday = createBaseMap('compareMapToday');
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 })
+      .addTo(mapToday);
+
+    const historicSource = await resolveHistoricSource();
+    mapThen = createBaseMap('compareMapThen');
+
+    if (historicSource) {
+      console.log('[compare] Používám historický zdroj:', historicSource.label);
+      console.log('[compare] URL:', historicSource.url || historicSource.wmtsUrl);
+      setHistoricAttribution(historicSource.attribution);
+      addHistoricLayer(mapThen, historicSource);
+    } else {
+      console.warn('[compare] Historická vrstva se nepodařila inicializovat.');
+    }
+
+    bindMapSync(mapToday, mapThen);
+    bindMapSync(mapThen, mapToday);
+
+    requestAnimationFrame(() => {
+      mapToday.invalidateSize();
+      mapThen.invalidateSize();
+    });
+  }
+
+  const section = document.getElementById('compare');
+  const mapObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        initMaps();
+        if (mapToday) mapToday.invalidateSize();
+        if (mapThen) mapThen.invalidateSize();
+        mapObserver.disconnect();
+      }
+    });
+  }, { threshold: 0.15 });
+
+  if (section) mapObserver.observe(section);
+})();
+</script>
+
+<script src="js/i18n.js"></script>
+</body>
+</html>
