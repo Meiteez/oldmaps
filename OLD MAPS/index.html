@@ -1746,220 +1746,39 @@ UI.init();
     });
   }
 
-  const PROBE_BBOX = '14.2,50.0,14.7,50.15';
-  const MIN_TILE_BYTES = 500;
-
-  const HISTORIC_SOURCES = [
-    {
-      id: 'cuzk-wms',
-      label: 'ČÚZK WMS – druhé vojenské mapování',
-      type: 'wms',
-      urls: [
-        'https://ags.cuzk.cz/arcgis/services/HIST/MapServer/WmsServer',
-        'https://ags.cuzk.gov.cz/arcgis/services/HIST/MapServer/WmsServer',
-      ],
-      layers: 'secondmilitary',
-      attribution: '&copy; <a href="https://www.cuzk.gov.cz/" target="_blank" rel="noopener">ČÚZK</a>',
-    },
-    {
-      id: 'stadia-watercolor',
-      label: 'Stadia Stamen Watercolor (fallback)',
-      type: 'xyz',
-      url: 'https://tiles.stadiamaps.com/tiles/stamen_watercolor/{z}/{x}/{y}.jpg',
-      attribution: '&copy; <a href="https://stadiamaps.com/" target="_blank" rel="noopener">Stadia Maps</a> &copy; <a href="https://stamen.com/" target="_blank" rel="noopener">Stamen Design</a>',
-    },
-    {
-      id: 'geoportal-wmts',
-      label: 'WMTS Národní geoportál – ZABAGED',
-      type: 'wmts',
-      wmtsUrl: 'https://geoportal.cuzk.cz/WMTS_ZABAGED/WMTService.aspx',
-      wmsFallback: {
-        url: 'https://ags.cuzk.gov.cz/arcgis1/services/ZTM/ZTM250/MapServer/WMSServer',
-        layers: '0',
-      },
-      attribution: '&copy; <a href="https://www.cuzk.gov.cz/" target="_blank" rel="noopener">ČÚZK</a> · ZTM 250',
-    },
-  ];
+  const CUZK_HIST_WMS = {
+    url: 'https://ags.cuzk.cz/arcgis/services/HIST/MapServer/WmsServer',
+    layers: 'secondmilitary',
+    attribution: '&copy; <a href="https://www.cuzk.gov.cz/" target="_blank" rel="noopener">ČÚZK</a>',
+  };
 
   function setHistoricAttribution(html) {
     const el = document.getElementById('compareHistoricAttr');
     if (el) el.innerHTML = html;
   }
 
-  async function probeWmsSource(source) {
-    for (const baseUrl of source.urls) {
-      const capUrl = `${baseUrl}?service=WMS&request=GetCapabilities&version=1.1.1`;
-      console.log('[compare] Testuji WMS GetCapabilities:', capUrl);
-
-      try {
-        const capRes = await fetch(capUrl);
-        console.log('[compare] → Capabilities HTTP', capRes.status, capRes.statusText, '|', baseUrl);
-
-        if (!capRes.ok) {
-          console.error('[compare] → Capabilities chyba HTTP', capRes.status, '|', baseUrl);
-          continue;
-        }
-
-        const capText = await capRes.text();
-        if (!/WMS_Capabilities|WMT_MS_Capabilities/.test(capText)) {
-          console.warn('[compare] → Neplatná WMS odpověď |', baseUrl);
-          continue;
-        }
-
-        if (!capText.includes(source.layers)) {
-          console.warn('[compare] → Vrstva „' + source.layers + '“ nenalezena v capabilities |', baseUrl);
-        }
-
-        const mapUrl = `${baseUrl}?service=WMS&request=GetMap&version=1.1.1&layers=${encodeURIComponent(source.layers)}&styles=&srs=EPSG:4326&bbox=${PROBE_BBOX}&width=256&height=256&format=image/png`;
-        console.log('[compare] Testuji WMS GetMap:', mapUrl);
-
-        const mapRes = await fetch(mapUrl);
-        const blob = await mapRes.blob();
-        console.log('[compare] → GetMap HTTP', mapRes.status, '| velikost', blob.size, 'B |', baseUrl);
-
-        if (!mapRes.ok || blob.size < MIN_TILE_BYTES) {
-          console.error('[compare] → GetMap selhal nebo prázdná odpověď |', baseUrl);
-          continue;
-        }
-
-        console.log('[compare] ✓ WMS OK:', baseUrl, '| vrstva:', source.layers);
-        return { ...source, type: 'wms', url: baseUrl };
-      } catch (err) {
-        console.error('[compare] → WMS fetch selhal:', err.message, '|', baseUrl);
-      }
-    }
-
-    return null;
-  }
-
-  async function probeXyzSource(source) {
-    const url = source.url
-      .replace('{z}', '11')
-      .replace('{x}', '1108')
-      .replace('{y}', '692');
-
-    console.log('[compare] Testuji XYZ tile:', url);
-
-    try {
-      const res = await fetch(url);
-      const blob = await res.blob();
-      console.log('[compare] → HTTP', res.status, res.statusText, '| velikost', blob.size, 'B |', url);
-
-      if (!res.ok || blob.size < MIN_TILE_BYTES) {
-        console.error('[compare] → XYZ tile selhala |', url);
-        return null;
-      }
-
-      console.log('[compare] ✓ XYZ OK:', source.url);
-      return source;
-    } catch (err) {
-      console.error('[compare] → XYZ fetch selhal:', err.message, '|', url);
-      return null;
-    }
-  }
-
-  async function probeWmtsSource(source) {
-    const capUrl = `${source.wmtsUrl}?service=WMTS&request=GetCapabilities`;
-    console.log('[compare] Testuji WMTS GetCapabilities:', capUrl);
-
-    try {
-      const capRes = await fetch(capUrl);
-      console.log('[compare] → WMTS HTTP', capRes.status, capRes.statusText, '|', source.wmtsUrl);
-
-      if (capRes.ok) {
-        const capText = await capRes.text();
-        if (/Capabilities|wmts:Capabilities/.test(capText)) {
-          console.log('[compare] ✓ WMTS capabilities OK – používám WMS fallback (Leaflet bez WMTS pluginu)');
-        }
-      } else {
-        console.error('[compare] → WMTS nedostupné HTTP', capRes.status, '|', source.wmtsUrl);
-      }
-    } catch (err) {
-      console.error('[compare] → WMTS fetch selhal:', err.message, '|', source.wmtsUrl);
-    }
-
-    if (!source.wmsFallback) return null;
-
-    console.log('[compare] → WMTS fallback na WMS (ZTM 250 / geoportal)');
-    return probeWmsSource({
-      ...source,
-      type: 'wms',
-      urls: [source.wmsFallback.url],
-      layers: source.wmsFallback.layers,
+  function addHistoricLayer(map) {
+    const layer = L.tileLayer.wms(CUZK_HIST_WMS.url, {
+      layers: CUZK_HIST_WMS.layers,
+      format: 'image/png',
+      transparent: true,
+      version: '1.1.1',
+      attribution: CUZK_HIST_WMS.attribution,
     });
-  }
-
-  async function resolveHistoricSource() {
-    for (let i = 0; i < HISTORIC_SOURCES.length; i++) {
-      const source = HISTORIC_SOURCES[i];
-      console.log('[compare] Pokus', i + 1, 'z', HISTORIC_SOURCES.length, '–', source.label);
-
-      let resolved = null;
-      if (source.type === 'wms') resolved = await probeWmsSource(source);
-      else if (source.type === 'xyz') resolved = await probeXyzSource(source);
-      else if (source.type === 'wmts') resolved = await probeWmtsSource(source);
-
-      if (resolved) return resolved;
-    }
-
-    console.error('[compare] Žádný historický zdroj nevrátil platná data.');
-    return null;
-  }
-
-  function bindLayerEvents(layer, label) {
-    layer.on('tileload', (e) => {
-      console.log('[compare] Dlaždice načtena (' + label + '):', e.coords.z + '/' + e.coords.x + '/' + e.coords.y);
-    });
-
-    layer.on('tileerror', (e) => {
-      const src = e.tile && (e.tile.currentSrc || e.tile.src);
-      console.error('[compare] Dlaždice selhala (' + label + '):', e.coords.z + '/' + e.coords.x + '/' + e.coords.y, src || '');
-    });
-  }
-
-  function addHistoricLayer(map, source) {
-    let layer;
-
-    if (source.url && source.layers != null) {
-      layer = L.tileLayer.wms(source.url, {
-        layers: source.layers,
-        format: 'image/png',
-        transparent: false,
-        version: '1.1.1',
-        attribution: source.attribution,
-      });
-    } else if (source.type === 'xyz') {
-      layer = L.tileLayer(source.url, {
-        maxZoom: 18,
-        attribution: source.attribution,
-      });
-    }
-
-    if (!layer) return null;
-
-    bindLayerEvents(layer, source.id);
     layer.addTo(map);
     return layer;
   }
 
-  async function initMaps() {
+  function initMaps() {
     if (mapToday || typeof L === 'undefined') return;
 
     mapToday = createBaseMap('compareMapToday');
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 })
       .addTo(mapToday);
 
-    const historicSource = await resolveHistoricSource();
     mapThen = createBaseMap('compareMapThen');
-
-    if (historicSource) {
-      console.log('[compare] Používám historický zdroj:', historicSource.label);
-      console.log('[compare] URL:', historicSource.url || historicSource.wmtsUrl);
-      setHistoricAttribution(historicSource.attribution);
-      addHistoricLayer(mapThen, historicSource);
-    } else {
-      console.warn('[compare] Historická vrstva se nepodařila inicializovat.');
-    }
+    setHistoricAttribution(CUZK_HIST_WMS.attribution);
+    addHistoricLayer(mapThen);
 
     bindMapSync(mapToday, mapThen);
     bindMapSync(mapThen, mapToday);
